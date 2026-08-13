@@ -1,0 +1,48 @@
+{
+  "id": "/",
+  "name": "夜酿 · 私人调酒室",
+  "short_name": "夜酿",
+  "description": "发现经典鸡尾酒配方，管理家庭酒柜，并与 AI 调酒师一起调整、替换和创造。",
+  "lang": "zh-CN",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1eadc",
+  "theme_color": "#102820",
+  "categories": ["food", "lifestyle", "education"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "发现配方",
+      "short_name": "酒谱",
+      "url": "/#discover",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "问 AI 调酒师",
+      "short_name": "调酒师",
+      "url": "/?assistant=open",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
