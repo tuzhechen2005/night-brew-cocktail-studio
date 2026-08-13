@@ -1,3 +1,5 @@
-export { answerCocktailQuestion, detectIntent } from "./assistant";
-export { fallbackCocktails, substitutions } from "./knowledge";
-export type * from "./types";
+// @ts-ignore Node 22 executes the TypeScript sources directly in backend tests.
+export { answerCocktailQuestion, detectIntent } from "./assistant.ts";
+// @ts-ignore See above; the deployment build bundles this import.
+export { fallbackCocktails, substitutions } from "./knowledge.ts";
+export type * from "./types.ts";

@@ -1,4 +1,4 @@
-import type { CocktailLike } from "./types";
+import type { CocktailLike } from "./types.ts";
 
 export const fallbackCocktails: CocktailLike[] = [
   {

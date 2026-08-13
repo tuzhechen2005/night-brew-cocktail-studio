@@ -1,4 +1,6 @@
-import { fallbackCocktails, substitutions } from "./knowledge";
+// Node 22 runs these modules directly in backend tests; Vite also bundles them for Workers.
+// @ts-ignore TypeScript requires allowImportingTsExtensions although this project is no-emit.
+import { fallbackCocktails, substitutions } from "./knowledge.ts";
 import type {
   AssistantContext,
   AssistantIntent,
@@ -7,7 +9,7 @@ import type {
   CocktailSummary,
   FlavorKey,
   IngredientLike,
-} from "./types";
+} from "./types.ts";
 
 const flavorWords: Record<FlavorKey, string[]> = {
   sweet: ["甜", "甜口", "柔和"],
