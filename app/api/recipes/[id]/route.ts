@@ -1,4 +1,4 @@
-// @ts-ignore Explicit TypeScript extensions let Node ESM test this route directly.
+// @ts-expect-error Explicit TypeScript extensions let Node ESM test this route directly.
 import { getRecipe } from "../../../../lib/cocktails/catalog.ts";
 
 export const runtime = "edge";

@@ -28,6 +28,8 @@ test("recipes API returns list metadata and detail errors", async () => {
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.items[0].id, "negroni");
+  assert.deepEqual(body.recipes, body.items);
+  assert.equal(body.total, 1);
   assert.equal(body.pagination.total, 1);
 
   const detail = await recipeDetail(new Request("https://example.test"), { params: { id: "daiquiri" } });
@@ -36,4 +38,11 @@ test("recipes API returns list metadata and detail errors", async () => {
 
   const missing = await recipeDetail(new Request("https://example.test"), { params: Promise.resolve({ id: "missing" }) });
   assert.equal(missing.status, 404);
+});
+
+test("recipes API rejects invalid pagination", async () => {
+  for (const query of ["limit=0", "limit=101", "limit=nope", "offset=-1", "offset=1.5", "page=0"]) {
+    const response = await listRecipes(new Request(`https://example.test/api/recipes?${query}`));
+    assert.equal(response.status, 400, query);
+  }
 });

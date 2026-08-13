@@ -1,7 +1,7 @@
 // Node 22 runs these modules directly in backend tests; Vite also bundles them for Workers.
-// @ts-ignore TypeScript requires allowImportingTsExtensions although this project is no-emit.
+// @ts-expect-error TypeScript requires allowImportingTsExtensions although this project is no-emit.
 import { fallbackCocktails, substitutions } from "./knowledge.ts";
-// @ts-ignore See above; this explicit extension is required by Node's ESM loader.
+// @ts-expect-error See above; this explicit extension is required by Node's ESM loader.
 import { assistantCatalog } from "./catalog.ts";
 import type {
   AssistantContext,

@@ -1,4 +1,4 @@
-// @ts-ignore Node 22 executes TypeScript directly in backend tests; Vite bundles it for Workers.
+// @ts-expect-error Node 22 executes TypeScript directly in backend tests; Vite bundles it for Workers.
 import { cocktailById, cocktails, type Cocktail } from "../../data/cocktails.ts";
 import type { CocktailLike } from "./types.ts";
 
@@ -10,6 +10,7 @@ export interface RecipeQuery {
   ibaStatus?: string;
   page?: number;
   limit?: number;
+  offset?: number;
 }
 
 export interface RecipePage {
@@ -19,6 +20,7 @@ export interface RecipePage {
     limit: number;
     total: number;
     totalPages: number;
+    offset: number;
   };
 }
 
@@ -68,6 +70,7 @@ export const assistantCatalog: CocktailLike[] = cocktails.map(toAssistantCocktai
 export function queryRecipes(query: RecipeQuery = {}): RecipePage {
   const page = Math.max(1, Math.trunc(query.page ?? 1));
   const limit = Math.min(100, Math.max(1, Math.trunc(query.limit ?? 20)));
+  const offset = Math.max(0, Math.trunc(query.offset ?? (page - 1) * limit));
   const search = normalize(query.q ?? "");
   const category = normalize(query.category ?? "");
   const strength = normalize(query.strength ?? "");
@@ -97,10 +100,9 @@ export function queryRecipes(query: RecipeQuery = {}): RecipePage {
 
   const total = filtered.length;
   const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
-  const offset = (page - 1) * limit;
   return {
     items: filtered.slice(offset, offset + limit),
-    pagination: { page, limit, total, totalPages },
+    pagination: { page, limit, total, totalPages, offset },
   };
 }
 
