@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { cocktails as cocktailData, type Cocktail as CocktailRecord } from "../data/cocktails";
 
 type Cocktail = {
   id: string;
@@ -15,99 +16,63 @@ type Cocktail = {
   glass: string;
   ingredients: string[];
   steps: string[];
+  method: string;
+  garnish: string;
+  difficulty: string;
+  category: string;
+  zeroProof: boolean;
+  substitutions: string[];
+  source: { name: string; url: string };
 };
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-const cocktails: Cocktail[] = [
-  {
-    id: "negroni",
-    name: "尼格罗尼",
-    english: "NEGRONI",
-    note: "苦甜、草本与橙皮油脂，在一块大冰上缓慢展开。",
-    base: "金酒",
-    profile: ["苦甜", "草本"],
-    strength: "烈",
-    time: "3 分钟",
-    color: "vermilion",
-    glass: "古典杯",
-    ingredients: ["金酒 30 ml", "金巴利 30 ml", "甜味美思 30 ml", "橙皮 1 片"],
-    steps: ["将前三种材料加入装满冰块的搅拌杯。", "搅拌约 20 秒，滤入放有大冰的古典杯。", "挤压橙皮释放精油，饰于杯中。"],
-  },
-  {
-    id: "gimlet",
-    name: "青柠琴蕾",
-    english: "GIMLET",
-    note: "极简而锋利，酸甜之间留下杜松子的干净尾韵。",
-    base: "金酒",
-    profile: ["酸爽", "清新"],
-    strength: "中烈",
-    time: "4 分钟",
-    color: "sage",
-    glass: "鸡尾酒杯",
-    ingredients: ["金酒 60 ml", "新鲜青柠汁 25 ml", "糖浆 15 ml", "青柠皮 1 片"],
-    steps: ["将所有液体与冰加入摇壶。", "用力摇和 12 秒。", "双重过滤至冰镇杯中，以青柠皮装饰。"],
-  },
-  {
-    id: "old-fashioned",
-    name: "古典鸡尾酒",
-    english: "OLD FASHIONED",
-    note: "波本、糖与苦精的三角结构，是理解平衡的第一课。",
-    base: "威士忌",
-    profile: ["醇厚", "微甜"],
-    strength: "烈",
-    time: "5 分钟",
-    color: "amber",
-    glass: "古典杯",
-    ingredients: ["波本威士忌 60 ml", "德梅拉拉糖浆 7.5 ml", "芳香苦精 2 dash", "橙皮 1 片"],
-    steps: ["将液体材料加入装有冰块的搅拌杯。", "搅拌至充分冰镇并适度稀释。", "滤入大冰杯，挤压橙皮精油。"],
-  },
-  {
-    id: "daiquiri",
-    name: "代基里",
-    english: "DAIQUIRI",
-    note: "朗姆的甘蔗香气，被青柠和糖雕刻得明亮利落。",
-    base: "朗姆酒",
-    profile: ["酸爽", "清新"],
-    strength: "中烈",
-    time: "4 分钟",
-    color: "ivory",
-    glass: "碟形杯",
-    ingredients: ["白朗姆酒 60 ml", "新鲜青柠汁 25 ml", "糖浆 15 ml"],
-    steps: ["冰镇碟形杯。", "将所有材料加冰用力摇和。", "双重过滤至杯中，不加装饰亦可。"],
-  },
-  {
-    id: "espresso-martini",
-    name: "浓缩马天尼",
-    english: "ESPRESSO MARTINI",
-    note: "咖啡的烘烤感托起伏特加，泡沫细密，适合深夜。",
-    base: "伏特加",
-    profile: ["醇厚", "苦甜"],
-    strength: "中烈",
-    time: "6 分钟",
-    color: "coffee",
-    glass: "碟形杯",
-    ingredients: ["伏特加 45 ml", "咖啡利口酒 20 ml", "新鲜浓缩咖啡 30 ml", "糖浆 5 ml"],
-    steps: ["将热浓缩咖啡与其他材料加入装冰摇壶。", "大力摇和，让空气形成绵密泡沫。", "双重过滤，点缀三颗咖啡豆。"],
-  },
-  {
-    id: "paloma",
-    name: "帕洛玛",
-    english: "PALOMA",
-    note: "葡萄柚的微苦与气泡，让龙舌兰变得轻盈而爽快。",
-    base: "龙舌兰",
-    profile: ["果香", "清新"],
-    strength: "轻盈",
-    time: "4 分钟",
-    color: "blush",
-    glass: "高球杯",
-    ingredients: ["龙舌兰酒 45 ml", "葡萄柚汁 45 ml", "青柠汁 15 ml", "苏打水 60 ml", "盐 1 小撮"],
-    steps: ["高球杯中加冰与少许盐。", "加入除苏打水外的材料轻搅。", "以苏打水补满，饰以葡萄柚片。"],
-  },
-];
+const colors = ["vermilion", "sage", "amber", "ivory", "coffee", "blush"] as const;
+const strengthLabels = { none: "无酒精", low: "低度", medium: "中度", high: "烈" } as const;
+const difficultyLabels = { easy: "容易", medium: "进阶", advanced: "专业" } as const;
 
-const filters = ["全部", "金酒", "威士忌", "朗姆酒", "伏特加", "龙舌兰", "清新", "苦甜", "酸爽"];
-const pantryOptions = ["金酒", "威士忌", "朗姆酒", "伏特加", "龙舌兰", "甜味美思", "金巴利", "青柠", "柠檬", "糖浆", "苏打水", "咖啡"];
+function getBase(category: string) {
+  if (category.startsWith("Non-alcoholic")) return "无酒精";
+  if (/Gin/i.test(category)) return "金酒";
+  if (/Whiskey|Scotch/i.test(category)) return "威士忌";
+  if (/Rum/i.test(category)) return "朗姆酒";
+  if (/Vodka/i.test(category)) return "伏特加";
+  if (/Tequila|Agave|Mezcal/i.test(category)) return "龙舌兰";
+  if (/Brandy|Cognac/i.test(category)) return "白兰地";
+  if (/Wine|Champagne|Sherry/i.test(category)) return "葡萄酒";
+  return category.split("/")[0].trim();
+}
+
+function formatIngredient(ingredient: CocktailRecord["ingredients"][number]) {
+  const quantity = ingredient.amountText ?? (ingredient.amountMl ? `${ingredient.amountMl} ml` : "适量");
+  return `${ingredient.nameZh} / ${ingredient.name} · ${quantity}${ingredient.optional ? "（可选）" : ""}`;
+}
+
+const cocktails: Cocktail[] = cocktailData.map((item, index) => ({
+  id: item.id,
+  name: item.nameZh,
+  english: item.name.toUpperCase(),
+  note: item.storyZh,
+  base: getBase(item.category),
+  profile: item.flavorTags.zh,
+  strength: strengthLabels[item.strength],
+  time: item.difficulty === "easy" ? "约 4 分钟" : item.difficulty === "medium" ? "约 7 分钟" : "约 10 分钟",
+  color: colors[index % colors.length],
+  glass: item.glass,
+  ingredients: item.ingredients.map(formatIngredient),
+  steps: item.stepsZh,
+  method: item.method,
+  garnish: item.garnish,
+  difficulty: difficultyLabels[item.difficulty],
+  category: item.category,
+  zeroProof: item.strength === "none",
+  substitutions: item.substitutions,
+  source: item.source,
+}));
+
+const todayCocktail = cocktails.find((cocktail) => cocktail.id === "gimlet") ?? cocktails[0];
+const filters = ["全部", "无酒精", "金酒", "威士忌", "朗姆酒", "伏特加", "龙舌兰", "白兰地", "葡萄酒", "清新", "苦甜", "酸爽"];
+const pantryOptions = ["金酒", "威士忌", "朗姆酒", "伏特加", "龙舌兰", "白兰地", "干味美思", "红甜味美思", "金巴利", "橙味利口酒", "青柠汁", "柠檬汁", "糖浆", "蜂蜜", "苏打水", "汤力水", "姜汁汽水", "薄荷", "蛋清", "咖啡", "橙汁", "菠萝汁", "椰子奶油", "无酒精金酒"];
 const suggestions = ["今晚想喝清爽、低甜的", "没有甜味美思怎么替代？", "用我的酒柜推荐三杯", "帮我设计一杯新酒"];
 
 function localReply(input: string, pantry: string[]) {
@@ -160,7 +125,7 @@ export function CocktailStudio() {
 
   const visible = useMemo(() => cocktails.filter((cocktail) => {
     const matchesFilter = activeFilter === "全部" || cocktail.base === activeFilter || cocktail.profile.includes(activeFilter);
-    const haystack = `${cocktail.name} ${cocktail.english} ${cocktail.base} ${cocktail.profile.join(" ")} ${cocktail.ingredients.join(" ")}`.toLowerCase();
+    const haystack = `${cocktail.name} ${cocktail.english} ${cocktail.base} ${cocktail.category} ${cocktail.profile.join(" ")} ${cocktail.ingredients.join(" ")} ${cocktail.note} ${cocktail.method} ${cocktail.garnish} ${cocktail.substitutions.join(" ")}`.toLowerCase();
     return matchesFilter && haystack.includes(query.trim().toLowerCase());
   }), [activeFilter, query]);
 
@@ -179,7 +144,7 @@ export function CocktailStudio() {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: content, messages: nextMessages, pantry }),
+        body: JSON.stringify({ message: content, context: { availableIngredients: pantry } }),
       });
       if (!response.ok) throw new Error("assistant unavailable");
       const data = await response.json() as Record<string, unknown>;
@@ -220,13 +185,13 @@ export function CocktailStudio() {
           <div className="glass old-fashioned"><div className="ice-cube" /><div className="drink" /><div className="peel" /></div>
           <p className="art-caption"><span>NO. 01</span> THE OLD FASHIONED<br />酒、糖、苦精与时间</p>
         </div>
-        <div className="hero-index"><span>01</span><i /><span>06</span></div>
+        <div className="hero-index"><span>01</span><i /><span>{String(cocktails.length).padStart(2, "0")}</span></div>
       </section>
 
       <section className="today" id="today">
         <div className="section-kicker"><span>今日一杯</span><small>FRIDAY / 21:30</small></div>
         <div className="today-layout">
-          <button className="today-visual" type="button" onClick={() => setDetail(cocktails[1])} aria-label="查看青柠琴蕾配方">
+          <button className="today-visual" type="button" onClick={() => setDetail(todayCocktail)} aria-label={`查看${todayCocktail.name}配方`}>
             <div className="glass coupe"><div className="drink" /><div className="lime" /></div>
             <span>GIN · LIME · SUGAR</span>
           </button>
@@ -239,7 +204,7 @@ export function CocktailStudio() {
               <span>甜度 <i><b style={{ width: "35%" }} /></i></span>
               <span>酒感 <i><b style={{ width: "68%" }} /></i></span>
             </div>
-            <button type="button" className="recipe-link" onClick={() => setDetail(cocktails[1])}>查看完整配方 <span>↗</span></button>
+            <button type="button" className="recipe-link" onClick={() => setDetail(todayCocktail)}>查看完整配方 <span>↗</span></button>
           </div>
         </div>
       </section>
@@ -247,7 +212,7 @@ export function CocktailStudio() {
       <section className="discover" id="discover">
         <div className="discover-heading">
           <div><p className="eyebrow">THE RECIPE INDEX</p><h2>从一杯经典开始</h2></div>
-          <p>按基酒或风味寻找，也可以直接搜索你手边的一种材料。</p>
+          <p>收录 {cocktails.length} 款经典与现代配方，按基酒或风味寻找，也可以直接搜索手边的一种材料。</p>
         </div>
         <div className="toolbar">
           <div className="filters" role="group" aria-label="筛选配方">
@@ -255,19 +220,21 @@ export function CocktailStudio() {
           </div>
           <label className="search"><span className="sr-only">搜索配方或材料</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索酒名或材料" /><i aria-hidden="true" /></label>
         </div>
+        <div className="result-summary" role="status"><b>{visible.length}</b> 款结果 <span>／ 共 {cocktails.length} 款</span>{query && <span> · 搜索“{query}”</span>}</div>
         <div className="recipe-grid">
-          {visible.map((cocktail, index) => (
+          {visible.map((cocktail) => (
             <article className="recipe-card" key={cocktail.id}>
               <button type="button" className={`favorite ${favorites.includes(cocktail.id) ? "saved" : ""}`} onClick={() => toggleFavorite(cocktail.id)} aria-label={`${favorites.includes(cocktail.id) ? "取消收藏" : "收藏"}${cocktail.name}`}>{favorites.includes(cocktail.id) ? "♥" : "♡"}</button>
               <button type="button" className={`mini-poster ${cocktail.color}`} onClick={() => setDetail(cocktail)} aria-label={`查看${cocktail.name}配方`}>
-                <span className="poster-number">0{index + 1}</span>
+                <span className="poster-number">{String(cocktails.indexOf(cocktail) + 1).padStart(2, "0")}</span>
+                {cocktail.zeroProof && <span className="zero-badge">0% ABV</span>}
                 <span className="mini-glass"><i /><b /></span>
                 <span className="poster-word">{cocktail.english}</span>
               </button>
-              <div className="recipe-meta"><div><h3>{cocktail.name}</h3><p>{cocktail.base} · {cocktail.profile.join(" · ")}</p></div><button type="button" onClick={() => setDetail(cocktail)} aria-label={`打开${cocktail.name}`}>↗</button></div>
+              <div className="recipe-meta"><div><h3>{cocktail.name}</h3><p>{cocktail.zeroProof ? "无酒精" : cocktail.base} · {cocktail.profile.join(" · ")}</p></div><button type="button" onClick={() => setDetail(cocktail)} aria-label={`打开${cocktail.name}`}>↗</button></div>
             </article>
           ))}
-          {!visible.length && <p className="empty-state">这次没有找到。换个材料或风味试试。</p>}
+          {!visible.length && <div className="empty-state"><b>没有找到这杯酒</b><p>试试更宽泛的材料名，或清除当前筛选。</p><button type="button" onClick={() => { setQuery(""); setActiveFilter("全部"); }}>查看全部 {cocktails.length} 款</button></div>}
         </div>
       </section>
 
@@ -284,9 +251,12 @@ export function CocktailStudio() {
           <button className="close" type="button" onClick={() => setDetail(null)} aria-label="关闭配方">×</button>
           <div className={`detail-art ${detail.color}`}><span>{detail.english}</span><div className="glass detail-glass"><div className="drink" /></div><small>{detail.glass}</small></div>
           <div className="detail-content">
-            <p className="eyebrow">CLASSIC FORMULA · {detail.time}</p><h2 id="detail-title">{detail.name}</h2><p className="detail-note">{detail.note}</p>
-            <div className="detail-tags"><span>{detail.base}</span>{detail.profile.map((tag) => <span key={tag}>{tag}</span>)}<span>{detail.strength}</span></div>
+            <p className="eyebrow">{detail.zeroProof ? "ZERO PROOF" : "CLASSIC FORMULA"} · {detail.time}</p><h2 id="detail-title">{detail.name}</h2><p className="detail-note">{detail.note}</p>
+            <div className="detail-tags"><span>{detail.zeroProof ? "无酒精" : detail.base}</span>{detail.profile.map((tag) => <span key={tag}>{tag}</span>)}<span>{detail.strength}</span><span>难度 · {detail.difficulty}</span></div>
             <div className="formula"><div><h3>材料</h3><ul>{detail.ingredients.map((item) => <li key={item}>{item}</li>)}</ul></div><div><h3>做法</h3><ol>{detail.steps.map((step) => <li key={step}>{step}</li>)}</ol></div></div>
+            <dl className="recipe-facts"><div><dt>技法</dt><dd>{detail.method}</dd></div><div><dt>杯型</dt><dd>{detail.glass}</dd></div><div><dt>装饰</dt><dd>{detail.garnish}</dd></div></dl>
+            {detail.substitutions.length > 0 && <div className="substitution-note"><h3>替代建议</h3>{detail.substitutions.map((item) => <p key={item}>{item}</p>)}</div>}
+            <p className="recipe-source">资料来源：<a href={detail.source.url} target="_blank" rel="noreferrer">{detail.source.name} ↗</a></p>
             <div className="detail-actions"><button type="button" className={favorites.includes(detail.id) ? "saved" : ""} onClick={() => toggleFavorite(detail.id)}>{favorites.includes(detail.id) ? "♥ 已收藏" : "♡ 收藏配方"}</button><button type="button" onClick={() => { setDetail(null); setChatOpen(true); setChatInput(`我想调整${detail.name}的配方，`); }}>请 AI 帮我调整 →</button></div>
           </div>
         </section>
