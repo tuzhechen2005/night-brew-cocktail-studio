@@ -1,100 +1,59 @@
-# vinext-starter
+# Night Brew · 夜酿
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+一个同时提供 Web/PWA 与原生 iOS 版本的私人鸡尾酒工作室。项目内置 80 款经典与现代配方、搜索筛选、收藏、家庭酒柜、口味推荐和调酒助手。
 
-## Prerequisites
+## 原生 iOS App
 
-- Node.js `>=22.13.0`
+iOS 版使用 SwiftUI 与 Xcode 开发，不含 WebView，最低支持 iOS 17。配方、收藏、酒柜和助手基础能力均可离线使用。
 
-## Quick Start
+1. 使用 Xcode 打开 [`ios/NightBrew.xcodeproj`](ios/NightBrew.xcodeproj)。
+2. 选择 `NightBrew` scheme 与任意 iPhone 模拟器。
+3. 按 `⌘R` 运行。
+
+真机运行需要在 Xcode 的 Signing & Capabilities 中选择自己的 Apple Developer Team。更多信息见 [`ios/README.md`](ios/README.md)。
+
+命令行验证：
+
+```bash
+xcodebuild test \
+  -project ios/NightBrew.xcodeproj \
+  -scheme NightBrew \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+## Web / PWA
+
+要求 Node.js `>=22.13.0`：
 
 ```bash
 npm install
 npm run dev
+```
+
+打开终端提示的本地地址即可开发。生产验证：
+
+```bash
+npm test
+npm run lint
 npm run build
 ```
 
-This starter does not use `wrangler.jsonc`.
+## 主要能力
 
-## Included Shape
+- 80 款鸡尾酒与无酒精配方，包含材料、比例、步骤、杯型、装饰和替代建议
+- 中英文搜索、风味/强度/难度筛选与今日推荐
+- 收藏与家庭酒柜本地持久化
+- 调酒助手：配方问答、酸甜和酒感调整、缺料替代、按偏好推荐、原创配方构思
+- iOS 原生离线数据与本地助手降级
+- PWA 安装、离线页面与安全缓存策略
 
-- edit site code under `app/`
-- `.openai/hosting.json` declares optional Sites D1 and R2 bindings
-- `vite.config.ts` simulates declared bindings for local development
-- `db/schema.ts` starts intentionally empty
-- `examples/d1/` contains an optional D1 example surface
-- `drizzle.config.ts` supports local migration generation when needed
+## 项目结构
 
-## Workspace Auth Headers
+- `app/`、`components/`：Web/PWA 界面与 API
+- `data/`、`lib/cocktails/`：配方与助手知识库
+- `ios/`：SwiftUI 原生 iOS 工程、资源与 XCTest
+- `tests/`：Web/API/PWA 验收测试
+- `research/`：配方来源与视觉研究
 
-Signed-in visitors receive both `oai-authenticated-user-id` and `oai-authenticated-user-email`. Private Sites require every visitor to sign in; public Sites may also have anonymous visitors, for whom neither header is present.
-
-The user ID is stable for the same user on the same Site and different across Sites. Email and name are intended for display or contact purposes.
-
-SIWC-authenticated workspace sites may also receive
-`oai-authenticated-user-full-name` when the user's SIWC profile has a non-empty
-`name` claim. The full-name value is percent-encoded UTF-8 and is accompanied by
-`oai-authenticated-user-full-name-encoding: percent-encoded-utf-8`.
-
-Treat the full name as optional and fall back to email when it is absent:
-
-```tsx
-import { headers } from "next/headers";
-
-export default async function Home() {
-  const requestHeaders = await headers();
-  const userId = requestHeaders.get("oai-authenticated-user-id");
-  const email = requestHeaders.get("oai-authenticated-user-email");
-  const encodedFullName = requestHeaders.get("oai-authenticated-user-full-name");
-  const fullName =
-    encodedFullName &&
-    requestHeaders.get("oai-authenticated-user-full-name-encoding") ===
-      "percent-encoded-utf-8"
-      ? decodeURIComponent(encodedFullName)
-      : null;
-
-  const displayName = fullName ?? email;
-  // ...
-}
-```
-
-## Optional Dispatch-Owned ChatGPT Sign-In
-
-Import the ready-to-use helpers from `app/chatgpt-auth.ts` when the site needs
-optional or required ChatGPT sign-in:
-
-- Use `getChatGPTUser()` for optional signed-in UI.
-- Use `requireChatGPTUser(returnTo)` for server-rendered pages that should send
-  anonymous visitors through Sign in with ChatGPT.
-- Use `chatGPTSignInPath(returnTo)` and `chatGPTSignOutPath(returnTo)` for
-  browser links or actions.
-- Pass a same-origin relative `returnTo` path for the destination after sign-in
-  or sign-out. The helper validates and safely encodes it.
-- Mark protected pages with `export const dynamic = "force-dynamic"` because
-  they depend on per-request identity headers.
-
-Dispatch owns `/signin-with-chatgpt`, `/signout-with-chatgpt`, `/callback`, the
-OAuth cookies, and identity header injection. Do not implement app routes for
-those reserved paths. Routes that do not import and call the helper remain
-anonymous-compatible.
-
-SIWC establishes identity only; it does not prove workspace membership. Use the
-Sites hosting platform's access policy controls for workspace-wide restrictions,
-or enforce explicit server-side membership or allowlist checks.
-
-Use SIWC for account pages, user-specific dashboards, saved records, and write
-actions tied to the current ChatGPT user. Leave public content anonymous.
-
-## Useful Commands
-
-- `npm run dev`: start local development
-- `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
-- `npm run db:generate`: generate Drizzle migrations after schema changes
-
-## Learn More
-
-- [vinext Documentation](https://github.com/cloudflare/vinext)
-- [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+调酒建议仅供参考。请遵守当地法律并理性饮酒。
